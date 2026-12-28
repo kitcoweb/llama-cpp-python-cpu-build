@@ -1,1534 +1,285 @@
-\# AI Lab | Local CPU AI Environment
+# Local AI Lab: Windows CPU Build of llama-cpp-python
 
+An unofficial, reproducible guide to setting up a CPU-based local AI environment on Windows, building `llama-cpp-python` from source, packaging a wheel, and publishing it as a GitHub Release.
 
+> \*\*Unofficial community build.\*\* This repository is not affiliated with or endorsed by the upstream `llama-cpp-python` maintainers. The wheel is provided as-is. Review upstream licenses before redistribution.
 
-\## معمل الذكاء الاصطناعي المحلي
+## Published build
 
+|Component|Value|
+|-|-|
+|Package|`llama-cpp-python`|
+|Package version|`0.3.38`|
+|Operating system|Windows x64|
+|Wheel asset|`llama\_cpp\_python-0.3.38-py3-none-win\_amd64.whl`|
+|Tested Python|CPython 3.11.9|
+|Tested PyTorch|`2.16.0+cpu`|
+|Backend|CPU|
+|CMake flags|`GGML\_NATIVE=OFF`, `GGML\_AVX=ON`, `GGML\_AVX2=OFF`, `GGML\_FMA=OFF`, `GGML\_F16C=OFF`|
+|Release|[v0.3.38-cpu-win64](https://github.com/kitcoweb/-llama-cpp-python-cpu-build/releases/tag/v0.3.38-cpu-win64)|
 
+The original test system was a Windows x64 laptop with an Intel Core i5-5300U and 16 GB RAM. The wheel may run on other x64 CPUs that support the instructions used by this build. **AVX support is required by the selected build configuration.** A wheel filename alone cannot guarantee compatibility with every Python 3 version or CPU.
 
-دليل إعداد بيئة ذكاء اصطناعي محلية على Windows، باستخدام:
+## 1\. Prerequisites
 
+* Windows x64 and CPython 3.11 (3.11.9 was tested).
+* Microsoft Visual C++ Redistributable x64: https://aka.ms/vc14/vc\_redist.x64.exe
+* For building from source: Microsoft Visual Studio Build Tools with **Desktop development with C++**, MSVC x64 compiler and Windows SDK: https://visualstudio.microsoft.com/visual-cpp-build-tools/
+* CMake and Ninja.
+* A terminal using **Command Prompt (CMD)** syntax. Do not paste these commands into PowerShell unchanged.
 
+**Note:** Commands below use `%USERPROFILE%` to refer to the current Windows user. They do not require a particular Windows account name. If your Desktop is redirected to OneDrive, choose another writable project directory and adjust the paths.
 
-\- Python 3.11.9
+## 2\. Create a Python environment
 
-\- PyTorch CPU
-
-\- llama-cpp-python
-
-\- llama.cpp
-
-\- GGUF Models
-
-\- CMake
-
-\- Microsoft Visual C++ Build Tools
-
-
-
-الهدف من المشروع هو تجهيز بيئة مستقرة لتشغيل نماذج الذكاء الاصطناعي محليًا على المعالج CPU، مع إمكانية بناء مكتبة llama-cpp-python وتوزيعها بصيغة Wheel.
-
-
-
-\---
-
-
-
-\# 1. مواصفات الجهاز المستخدم
-
-
-
-| المكوّن | المواصفات |
-
-|---|---|
-
-| Operating System | Windows 64-bit |
-
-| Processor | Intel Core i5-5300U |
-
-| RAM | 16 GB |
-
-| Graphics | Intel HD Graphics 5500 |
-
-| Python | 3.11.9 |
-
-| PyTorch | 2.16.0+cpu |
-
-| llama-cpp-python | 0.3.38 |
-
-| Backend | CPU |
-
-
-
-هذه المواصفات هي آخر مواصفات أبلغ عنها صاحب المشروع.
-
-
-
-\---
-
-
-
-\# 2. إنشاء بيئة Python
-
-
-
-أولًا، ثبّت Python 3.11.9 بنسخة 64-bit.
-
-
-
-الرابط الرسمي:
-
-
-
-https://www.python.org/downloads/release/python-3119/
-
-
-
-افتح CMD:
-
-
+Open CMD and run:
 
 ```cmd
-
-mkdir %USERPROFILE%\Desktop\AI-projects
-
-```
-
-
-
-انتقل إلى المجلد:
-
-
-
-```cmd
-
-cd /d %USERPROFILE%\Desktop\AI-projects
-
-```
-
-
-
-أنشئ البيئة الافتراضية:
-
-
-
-```cmd
-
+if not exist "%USERPROFILE%\\Desktop\\AI-projects" mkdir "%USERPROFILE%\\Desktop\\AI-projects"
+cd /d "%USERPROFILE%\\Desktop\\AI-projects"
 py -3.11 -m venv .env
-
-```
-
-
-
-فعّل البيئة:
-
-
-
-```cmd
-
 .env\\Scripts\\activate
-
-```
-
-
-
-حدّث أدوات Python:
-
-
-
-```cmd
-
 python -m pip install --upgrade pip setuptools wheel
-
-```
-
-
-
-تحقق من الإصدار:
-
-
-
-```cmd
-
 python --version
-
 ```
 
+If `.env` already exists, do not recreate it; simply activate it.
 
-
-النتيجة:
-
-
-
-```text
-
-Python 3.11.9
-
-```
-
-
-
-\*\*ملاحظة:\*\* إذا كانت `.env` موجودة بالفعل، لا تعِد إنشاءها. فعّلها فقط.
-
-
-
-\---
-
-
-
-\# 3. تثبيت PyTorch CPU
-
-
-
-نفّذ:
-
-
+## 3\. Install and test PyTorch CPU
 
 ```cmd
-
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-
-```
-
-
-
-اختبر المكتبة:
-
-
-
-```cmd
-
 python -c "import torch; print('Torch:', torch.\_\_version\_\_); print(torch.rand(2,2))"
-
 ```
 
+On the original test environment, the command printed `Torch: 2.16.0+cpu` and a valid tensor.
 
+### Troubleshooting: `DLL load failed while importing \_C`
 
-النتيجة الفعلية التي ظهرت أثناء تجهيز البيئة:
-
-
-
-```text
-
-Torch: 2.16.0+cpu
-
-
-
-tensor(\[\[0.0911, 0.2502],
-
-&#x20;       \[0.7659, 0.9675]])
-
-```
-
-
-
-هذا يؤكد نجاح استيراد PyTorch وتنفيذ عملية حسابية على Tensor.
-
-
-
-\---
-
-
-
-\# 4. حل مشكلة Microsoft Visual C++ DLL
-
-
-
-أثناء الاختبار الأول ظهرت الرسالة:
-
-
+The original installation initially reported:
 
 ```text
-
 Microsoft Visual C++ Redistributable is not installed
-
-
-
 ImportError: DLL load failed while importing \_C
-
 ```
 
+Installing or repairing the official Microsoft Visual C++ Redistributable x64, then restarting Windows, resolved the issue in the tested environment. If the problem persists, inspect the specific missing DLL rather than repeatedly reinstalling Python or PyTorch.
 
+## 4\. Why rebuild llama-cpp-python?
 
-المشكلة كانت مرتبطة بتحميل مكتبات DLL المطلوبة لتشغيل PyTorch.
-
-
-
-\## الحل
-
-
-
-تحميل Microsoft Visual C++ Redistributable x64:
-
-
-
-https://aka.ms/vc14/vc\_redist.x64.exe
-
-
-
-تثبيت الحزمة، ثم إعادة تشغيل Windows.
-
-
-
-بعد ذلك نجح اختبار PyTorch.
-
-
-
-\---
-
-
-
-\# 5. تثبيت llama-cpp-python
-
-
-
-الإصدار المستخدم:
-
-
+Importing `llama\_cpp` succeeded, but querying the native backend initially raised:
 
 ```text
-
-llama-cpp-python 0.3.38
-
+OSError: \[WinError -1073741795] Windows Error 0xc000001d
 ```
 
+`0xC000001D` indicates an illegal instruction. One possible cause is a native binary built with CPU instructions unavailable on the target machine. Rebuilding with conservative CPU flags was used to address this.
 
+## 5\. Install build tools
 
-للتثبيت باستخدام حزمة CPU جاهزة:
-
-
+Inside the active Python environment:
 
 ```cmd
-
-python -m pip install llama-cpp-python==0.3.38 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-
-```
-
-
-
-اختبار الاستيراد:
-
-
-
-```cmd
-
-python -c "import llama\_cpp; print('Llama CPP OK')"
-
-```
-
-
-
-نجح استيراد المكتبة.
-
-
-
-لكن عند اختبار المحرك ظهرت مشكلة أخرى.
-
-
-
-\---
-
-
-
-\# 6. مشكلة Illegal Instruction
-
-
-
-أمر الاختبار:
-
-
-
-```cmd
-
-python -c "from llama\_cpp import llama\_cpp; print(llama\_cpp.llama\_print\_system\_info().decode())"
-
-```
-
-
-
-أظهر:
-
-
-
-```text
-
-OSError: \[WinError -1073741795]
-
-
-
-Windows Error 0xc000001d
-
-```
-
-
-
-الرمز:
-
-
-
-```text
-
-STATUS\_ILLEGAL\_INSTRUCTION
-
-```
-
-
-
-يشير إلى محاولة تنفيذ تعليمة غير صالحة أو غير مدعومة.
-
-
-
-كان أحد الاحتمالات أن النسخة الثنائية من llama.cpp تستخدم تعليمات CPU غير مناسبة للمعالج.
-
-
-
-لذلك تقرر إعادة بناء المكتبة من المصدر باستخدام إعدادات CPU محافظة.
-
-
-
-\---
-
-
-
-\# 7. تثبيت أدوات البناء
-
-
-
-\## CMake وNinja
-
-
-
-داخل بيئة Python:
-
-
-
-```cmd
-
 python -m pip install cmake ninja
-
-```
-
-
-
-التحقق:
-
-
-
-```cmd
-
 cmake --version
-
-```
-
-
-
-```cmd
-
 ninja --version
-
 ```
 
-
-
-\## Microsoft Visual Studio Build Tools
-
-
-
-الصفحة الرسمية:
-
-
-
-https://visualstudio.microsoft.com/visual-cpp-build-tools/
-
-
-
-أثناء التثبيت، اختر:
-
-
-
-```text
-
-Desktop development with C++
-
-```
-
-
-
-وتأكد من وجود:
-
-
-
-\- MSVC C++ Build Tools
-
-\- Windows SDK
-
-\- C++ CMake Tools
-
-
-
-بعد التثبيت افتح:
-
-
-
-```text
-
-x64 Native Tools Command Prompt for VS
-
-```
-
-
-
-واختبر المترجم:
-
-
+Install Visual Studio Build Tools with the **Desktop development with C++** workload. Then open **x64 Native Tools Command Prompt for VS** and check:
 
 ```cmd
-
 cl
-
 ```
 
-
-
-يجب أن تظهر معلومات إصدار Microsoft C/C++ Compiler.
-
-
-
-\---
-
-
-
-\# 8. حل مشكلة Windows Long Paths
-
-
-
-أثناء محاولة بناء llama-cpp-python من المصدر، ظهر الخطأ:
-
-
-
-```text
-
-ERROR: Could not install packages due to an OSError:
-
-
-
-\[Errno 2] No such file or directory
-
-```
-
-
-
-وكان المسار طويلًا جدًا داخل:
-
-
-
-```text
-
-vendor\\llama.cpp\\ui\\apps\\chat\\src\\lib\\components\\
-
-```
-
-
-
-كما ظهر تحذير:
-
-
-
-```text
-
-Windows Long Path support is not enabled
-
-```
-
-
-
-\## الحل الأول: تفعيل Long Paths
-
-
-
-افتح CMD كمسؤول:
-
-
+The compiler must be available in this prompt. Activate your existing Python environment in the same prompt:
 
 ```cmd
+cd /d "%USERPROFILE%\\Desktop\\AI-projects"
+.env\\Scripts\\activate
+```
 
+## 6\. Fix Windows long-path extraction failures
+
+During source installation, pip encountered a deeply nested file path under `vendor\\llama.cpp\\ui\\...` and reported a possible Windows long-path limitation.
+
+In an **Administrator CMD**, enable long paths:
+
+```cmd
 reg add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem" /v LongPathsEnabled /t REG\_DWORD /d 1 /f
-
-```
-
-
-
-تحقق:
-
-
-
-```cmd
-
 reg query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem" /v LongPathsEnabled
-
 ```
 
-
-
-القيمة المطلوبة:
-
-
-
-```text
-
-LongPathsEnabled    REG\_DWORD    0x1
-
-```
-
-
-
-أعد تشغيل Windows.
-
-
-
-\## الحل الثاني: تقصير مسار TEMP
-
-
+Restart Windows. Then, in the build CMD session, use a shorter temporary directory:
 
 ```cmd
-
 if not exist C:\\tmp mkdir C:\\tmp
-
-```
-
-
-
-```cmd
-
 set TEMP=C:\\tmp
-
-```
-
-
-
-```cmd
-
 set TMP=C:\\tmp
-
 ```
 
+The `TEMP` and `TMP` changes affect only the current CMD session. Long-path support also depends on the application.
 
+## 7\. Build llama-cpp-python for CPU
 
-هذه المتغيرات تنطبق على جلسة CMD الحالية.
-
-
-
-\---
-
-
-
-\# 9. بناء llama-cpp-python من المصدر
-
-
-
-افتح:
-
-
-
-```text
-
-x64 Native Tools Command Prompt for VS
-
-```
-
-
-
-ثم:
-
-
+In **x64 Native Tools Command Prompt**, with `.env` activated:
 
 ```cmd
-
-cd /d %USERPROFILE%\Desktop\AI-projects
-
-```
-
-
-
-فعّل البيئة:
-
-
-
-```cmd
-
-.env\\Scripts\\activate
-
-```
-
-
-
-احفظ قائمة المكتبات قبل التعديل:
-
-
-
-```cmd
-
-python -m pip freeze > requirements-before-build.txt
-
-```
-
-
-
-اضبط إعدادات البناء:
-
-
-
-```cmd
-
 set CMAKE\_ARGS=-DGGML\_NATIVE=OFF -DGGML\_AVX=ON -DGGML\_AVX2=OFF -DGGML\_FMA=OFF -DGGML\_F16C=OFF
-
-```
-
-
-
-\## شرح إعدادات CPU
-
-
-
-| الإعداد | القيمة | الغرض |
-
-|---|---|---|
-
-| GGML\_NATIVE | OFF | عدم تحسين البناء حصريًا للمعالج الحالي |
-
-| GGML\_AVX | ON | تفعيل AVX |
-
-| GGML\_AVX2 | OFF | تعطيل AVX2 |
-
-| GGML\_FMA | OFF | تعطيل FMA |
-
-| GGML\_F16C | OFF | تعطيل F16C |
-
-
-
-هذه إعدادات محافظة بهدف تحسين التوافق، وليست بالضرورة الأسرع.
-
-
-
-\## تنفيذ البناء
-
-
-
-```cmd
-
 python -m pip install --no-cache-dir --no-binary=llama-cpp-python llama-cpp-python==0.3.38
-
 ```
 
+The flags deliberately disable native CPU auto-optimisation, AVX2, FMA and F16C while retaining AVX. This is a compatibility-oriented build, not necessarily the fastest configuration.
 
-
-هذا الأمر يطلب بناء المكتبة من المصدر بدل استخدام Wheel جاهزة.
-
-
-
-\---
-
-
-
-\# 10. اختبار المحرك بعد البناء
-
-
-
-نفّذ:
-
-
+### Verify the native backend
 
 ```cmd
-
 python -c "from llama\_cpp import llama\_cpp; print(llama\_cpp.llama\_print\_system\_info().decode())"
-
 ```
 
-
-
-النتيجة التي ظهرت بالفعل:
-
-
+The successful output on the original machine was:
 
 ```text
-
 CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |
-
 ```
 
+This confirms that the backend information call worked. It **does not** prove that a GGUF model can be loaded and used for generation; see the inference test below.
 
+## 8\. Build a distributable wheel
 
-وهذا يؤكد نجاح استدعاء المحرك وطباعة معلوماته.
-
-
-
-لكن لا يزال اختبار تحميل نموذج GGUF وتوليد استجابة مطلوبًا للتأكد من عمل الاستدلال بالكامل.
-
-
-
-\---
-
-
-
-\# 11. إنشاء Wheel
-
-
-
-بعد نجاح بناء المكتبة، يمكن إنشاء ملف Wheel للاحتفاظ به وإعادة تثبيته.
-
-
-
-افتح x64 Native Tools Command Prompt.
-
-
-
-انتقل إلى المشروع:
-
-
+Building a wheel **compiles from source again**; it does not export an already installed package. In the same build prompt:
 
 ```cmd
-
-cd /d %USERPROFILE%\Desktop\AI-projects
-
-```
-
-
-
-فعّل البيئة:
-
-
-
-```cmd
-
+cd /d "%USERPROFILE%\\Desktop\\AI-projects"
 .env\\Scripts\\activate
-
-```
-
-
-
-أنشئ مجلد Wheels:
-
-
-
-```cmd
-
 if not exist wheels mkdir wheels
-
-```
-
-
-
-اضبط المسار المؤقت:
-
-
-
-```cmd
-
 if not exist C:\\tmp mkdir C:\\tmp
-
 set TEMP=C:\\tmp
-
 set TMP=C:\\tmp
-
-```
-
-
-
-اضبط إعدادات CPU:
-
-
-
-```cmd
-
 set CMAKE\_ARGS=-DGGML\_NATIVE=OFF -DGGML\_AVX=ON -DGGML\_AVX2=OFF -DGGML\_FMA=OFF -DGGML\_F16C=OFF
-
-```
-
-
-
-نفّذ:
-
-
-
-```cmd
-
 python -m pip wheel --no-cache-dir --no-deps --no-binary=llama-cpp-python --wheel-dir wheels llama-cpp-python==0.3.38
-
-```
-
-
-
-\*\*مهم:\*\* هذا الأمر يعيد بناء المكتبة من المصدر. لا يستخرج ملف Wheel من النسخة المثبتة تلقائيًا.
-
-
-
-بعد اكتمال البناء:
-
-
-
-```cmd
-
 dir wheels\\\*.whl
-
 ```
 
-
-
-اسم الملف المتوقع:
-
-
-
-```t\*xt
-
-llama\_cpp\_python-0.3.38-cp311-c\*311-win\_amd64.whl
-
-```
-
-
-
-قد يختلف ال\*سم الفعلي، لذلك يجب التحقق منه.
-
-
-
-\-\*-
-
-
-
-\# 12. توافق Wheel مع الأجهزة ال\*خرى
-
-
-
-ملف Wheel الذي يحمل الاسم:
-
-
-
-`\*`text
-
-llama\_cpp\_python-0.3.38-cp31\*-cp311-win\_amd64.whl
-
-```
-
-
-
-مخصص لـ:\*
-
-\- CPython 3.11
-
-\- Windows x64
-
-\- مع\*لج متوافق مع تعليمات البناء المستخ\*مة
-
-
-
-\## هل يعمل\*على Python 3.12؟
-
-
-
-لا، ليس إذا\*كان يحمل وسم:
-
-
+The actual published artifact is named:
 
 ```text
-
-cp311-cp311\*```
-
-
-
-\## هل يعمل على معالج\*Intel مختلف؟
-
-
-
-ممكن، بشرط\*دعم التعليمات المطلوبة.
-
-
-
-\## هل يعم\* على AMD\*
-
-
-
-ممكن أيضًا إذا تو\*رت التعليمات المطلوبة.
-
-
-
-\*# هل يعمل على معالج لا يدعم AVX؟
-
-
-
-\*لنسخة\*المبنية بإعداد:
-
-
-
-\*``text
-
-GGML\_AVX=ON
-
+llama\_cpp\_python-0.3.38-py3-none-win\_amd64.whl
 ```
 
+Always use the **actual** wheel filename from `dir`, rather than assuming the tag will be `cp311`.
 
-
-لي\*ت مناسبة للا\*تماد عليها مع معالج لا يدعم AVX.
-
-
-
-\*# هل يعمل على Linux؟
-
-
-
-لا، ملف Wind\*ws Wheel لا يعمل مباشرة على Linux.\*
-
-\## هل يحتاج Visual C++ Redistribu\*able؟
-
-
-
-قد يحتاج مكتبات تشغيل Visua\* C++ المناسبة على الجهاز الهدف.
-
-
-
-\-\*-
-
-
-
-\# 13. اختبار Wheel\*قبل النشر
-
-
-
-أنشئ بيئة\*اختبار مستقلة:
-
-
+## 9\. Test the wheel in a clean environment
 
 ```cmd
-
-cd /d %USERPROFILE%\Desktop\AI-projects
-
-```
-
-
-
-\*``cmd
-
+cd /d "%USERPROFILE%\\Desktop\\AI-projects"
 py -3.11 -m venv wheel\_test
+wheel\_test\\Scripts\\python -m pip install --upgrade pip
+wheel\_test\\Scripts\\python -m pip install "wheels\\llama\_cpp\_python-0.3.38-py3-none-win\_amd64.whl"
+wheel\_test\\Scripts\\python -c "from llama\_cpp import llama\_cpp; print(llama\_cpp.llama\_print\_system\_info().decode())"
+```
 
-\*``
+If your locally built wheel has a different filename, substitute that filename. Test on each intended target machine before relying on the build.
 
+## 10\. Install the published wheel on another Windows machine
 
-
-ثم:
-
-
+Download the wheel from the [GitHub Release](https://github.com/kitcoweb/-llama-cpp-python-cpu-build/releases/tag/v0.3.38-cpu-win64). In CMD, navigate to the directory containing the downloaded file:
 
 ```cmd
-
-wheel\_test\\Scripts\*python -m pip install --upgrade pi\*
-
+py -3.11 -m venv ai\_env
+ai\_env\\Scripts\\activate
+python -m pip install "llama\_cpp\_python-0.3.38-py3-none-win\_amd64.whl"
+python -c "from llama\_cpp import llama\_cpp; print(llama\_cpp.llama\_print\_system\_info().decode())"
 ```
 
+The wheel targets Windows x64. Its `py3-none` tag does **not** guarantee that the native DLL will run on every Python version or processor. CPython 3.11.9 was the tested Python version. Other Windows x64 CPUs require compatible instruction support, including AVX for this configuration. Install the appropriate Visual C++ runtime on the target machine.
 
+## 11\. Test actual GGUF inference
 
-ثبّت Wheel:
-
-
+After downloading a small, compatible GGUF model, replace the example path below with the actual model path:
 
 ```cmd
-
-wheel\_te\*t\\Scripts\\python -m pip install wh\*els\\llama\_cpp\_python-0.3.38-cp311-\*p311-win\_amd64.whl
-
+python -c "from llama\_cpp import Llama; m=Llama(model\_path=r'C:\\models\\model.gguf', n\_ctx=1024, n\_threads=4, n\_gpu\_layers=0); print(m('Hello', max\_tokens=32)\['choices']\[0]\['text'])"
 ```
 
+This test was **not confirmed** in the original setup. Successful model loading and generation should be verified separately before claiming full inference compatibility.
 
-
-استبدل اسم\*الملف بالاسم الحقيقي إن اختلف.
-
-
-
-اخ\*بر المحرك:
-
-
+## 12\. Save a reproducible environment manifest
 
 ```cmd
-
-wheel\_test\\Scri\*ts\\python -c "from llama\_cpp impor\* llama\_cpp; print(llama\_cpp.llama\_\*rint\_system\_info().decode())"
-
+python -m pip freeze > requirements-working.txt
+python -m pip show torch llama-cpp-python
+python --version
 ```
 
-\*إذا نجح، أصبحت Wheel جاهزة للاختبا\* على جهاز آخر متوافق.
+Record the wheel filename, compiler version, build flags, Windows version, and successful tests. Do not publish secrets, personal files, virtual environments, or proprietary models.
 
+## 13\. Publish documentation and a wheel on GitHub
 
-
-\---
-
-
-
-\# 14. \*جهيز مستودع GitHub
-
-
-
-اسم المستودع ا\*مقترح:
-
-
-
-```text
-
-llama-cpp-python-c\*u-build
-
-```
-
-
-
-هيكل المستودع:
-
-
-
-```te\*t
-
-llama-cpp-python-cpu-build/
-
-|
-
-|-\* README.md
-
-|-- .gitignore
-
-|-- buil\*/
-
-|   |-- build-windows-cpu.cmd
-
-|
-
-\*-- docs/
-
-|   |-- troubleshooting.m\*
-
-|
-
-|-- requirements/
-
-|   |-- requi\*ements-working.txt
-
-```
-
-
-
-ملف Wheel \*ُفضّل نشره داخل GitHub Releases بد\* إضافته إلى ملفات Git العادية.
-
-
-
-\##\*إعداد Git
-
-
+Install Git and [GitHub CLI](https://cli.github.com/), then authenticate:
 
 ```cmd
-
-git config --glo\*al user.name "Osama"
-
-```
-
-
-
-استخدم ب\*يدك الحقيقي المرتبط بـGitHub أو بر\*د noreply الخاص بحسابك:
-
-
-
-```cmd
-
-gi\* config --global user.email "YOUR\_\*MAIL@example.com"
-
-```
-
-
-
-استبدل البر\*د التجريبي.
-
-
-
-\## تسجيل الدخول
-
-
-
-```c\*d
-
 gh auth login
-
+gh auth status
 ```
 
-
-
-ثم:
-
-
+Inside a **clean repository directory containing this README.md**:
 
 ```cmd
-
-g\* auth status
-
-```
-
-
-
-\## إنشاء المستود\*
-
-
-
-افتح CMD داخل المجلد الذي يحتوي \*لى README.md:
-
-
-
-```cmd
-
 git init
-
-```\*
-
-```cmd
-
 git add README.md
-
+git commit -m "Document Windows CPU build"
 ```
 
-
-
-```\*md
-
-git commit -m "Add AI Lab docum\*ntation"
-
-```
-
-
-
-ثم لإنشاء مستودع جدي\*:
-
-
+Set your Git author name and email first if Git reports `Author identity unknown`. To create a new remote repository (only if it does not already exist):
 
 ```cmd
-
-gh repo create llama-cpp\*python-cpu-build --public --source\*. --remote origin --push
-
+gh repo create llama-cpp-python-cpu-build --public --source . --remote origin --push
 ```
 
+For an existing repository, configure the correct remote and push normally. **Never use `git push --force` just to bypass an unexpected error.**
 
-
-إذا \*ان المستودع موجودًا بالفعل، لا تنش\*ه مرة ثانية.
-
-
-
-استخدم المستودع المو\*ود واربطه بالمجلد المحلي.
-
-
-
-\---
-
-
-
-\# \*5. نشر Wheel على GitHub Releases
-
-
-
-\*عد إنشاء المستودع ونجاح بناء Wheel\*
-
-
-
-1\. افتح المستودع على GitHub.
-
-2\. \*ختر Releases.
-
-3\. اختر Draft a new \*elease.
-
-4\. أنشئ Tag باسم:
-
-
-
-```text\*v0.3.38-cpu-win-cp311
-
-```
-
-
-
-5\. اكتب\*عنوان الإصدار:
-
-
-
-```text
-
-llama-cpp-\*ython 0.3.38 CPU Windows CPython 3\*11
-
-```
-
-
-
-6\. ارفع ملف Wheel.
-
-7\. اكتب\*وصف إعدادات البناء.
-
-
-
-مثال:
-
-
-
-```tex\*
-
-Unofficial community CPU build.
-
-
-
-\*ython: CPython 3.11
-
-Platform: Wind\*ws x64
-
-llama-cpp-python: 0.3.38
-
-
-
-B\*ild configuration:
-
-GGML\_NATIVE=OFF\*GGML\_AVX=ON
-
-GGML\_AVX2=OFF
-
-GGML\_FMA\*OFF
-
-GGML\_F16C=OFF
-
-
-
-This is not an \*fficial upstream release.
-
-```
-
-
-
-بعد\*ا انشر Release.
-
-
-
-\---
-
-
-
-\# 16. اختبار\*نموذج GGUF فعلي
-
-
-
-بعد تنزيل نموذج G\*UF صغير ومتوافق، ضع الملف مثلًا دا\*ل:
-
-
-
-```text
-
-C:\\models\\
-
-```
-
-
-
-نفّذ ا\*أمر التالي بعد استبدال `model.gguf\* باسم ملفك الحقيقي:
-
-
+To upload the wheel as a Release asset from a directory containing the wheel:
 
 ```cmd
-
-python\*-c "from llama\_cpp import Llama; m\*Llama(model\_path=r'C:\\models\\model\*gguf', n\_ctx=1024, n\_threads=4, n\_\*pu\_layers=0); print(m('Hello', max\*tokens=32)\['choices']\[0]\['text'])"\*```
-
-
-
-نجاح هذا الاختبار يؤكد القدرة\*على تحميل النموذج وتوليد النص.
-
-
-
-لم\*يتم تأكيد تنفيذ هذا الاختبار بعد أ\*ناء إعداد المعمل.
-
-
-
-\---
-
-
-
-\# 17. حفظ \*الة البيئة
-
-
-
-بعد التأكد من نجاح الم\*تبات:
-
-
-
-```cmd
-
-python -m pip freeze\*> requirements-working.txt
-
+gh release create v0.3.38-cpu-win64 "llama\_cpp\_python-0.3.38-py3-none-win\_amd64.whl" --repo kitcoweb/-llama-cpp-python-cpu-build --title "llama-cpp-python 0.3.38 CPU Windows x64" --notes "Unofficial Windows x64 CPU build; tested with Python 3.11.9; AVX enabled and AVX2 disabled."
 ```
 
-
-
-اع\*ض معلومات Torch:
-
-
-
-```cmd
-
-python -m\*pip show torch
-
-```
-
-
-
-اعرض معلومات l\*ama-cpp-python:
-
-
-
-```cmd
-
-python -m \*ip show llama-cpp-python
-
-```
-
-
-
-احتف\* بهذه المعلومات مع إعدادات البناء \*ملف Wheel.
-
-
-
-\---
-
-
-
-\# 18. سجل المشاكل\*والحلول
-
-
-
-| المشكلة | الحل |
-
-|---|-\*-|
-
-| PyTorch DLL Load Failed | تثب\*ت Visual C++ Redistributable |
-
-| W\*ndows Error 0xc000001d | إعادة بنا\* llama.cpp بإعدادات CPU محافظة |
-
-|\*CMake not recognized | تثبيت CMake\*|
-
-| cl not recognized | تثبيت Buil\* Tools واستخدام Native Tools Promp\* |
-
-| Windows Long Paths | تفعيل Lo\*gPathsEnabled |
-
-| pip No such file\*or directory | تقصير TEMP وتفعيل L\*ng Paths |
-
-| Wheel غير موجودة | تش\*يل pip wheel والتحقق من نجاح البنا\* |
-
-| Git Author identity unknown |\*إعداد user.name وuser.email |
-
-| Gi\*Hub CLI Authentication | تنفيذ gh \*uth login |
-
-| README.md not found \* إنشاء الملف داخل مجلد المستودع |
-
-\*---
-
-
-
-\# 19. المصادر الرسمية
-
-
-
-Python\*
-
-https://www.python.org/
-
-
-
-PyTorch:\*https://pytorch.org/get-started/lo\*ally/
-
-
-
-llama-cpp-python:
-
-https://g\*thub.com/abetlen/llama-cpp-python
-
-\*Visual Studio Build Tools:
-
-https:/\*visualstudio.microsoft.com/visual-\*pp-build-tools/
-
-
-
-Microsoft Visual \*++ Redistributable:
-
-https://learn.\*icrosoft.com/en-us/cpp/windows/lat\*st-supported-vc-redist
-
-
-
-Windows Lo\*g Paths:
-
-https://learn.microsoft.c\*m/en-us/windows/win32/fileio/maximum-file-path-limitation
-
-
-
-GitHub CLI:
-
-https://cli.github.com/
-
-
-
-GitHub Releases:
-
-https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository
-
-
-
-\---
-
-
-
-\# Project Status
-
-
-
-| Component | Status |
-
-|---|---|
-
-| Python 3.11.9 | Working |
-
-| PyTorch CPU 2.16.0 | Working |
-
-| llama-cpp-python 0.3.38 | Backend information test passed |
-
-| CPU Backend | Initialized successfully |
-
-| GGUF Model Inference | Not tested yet |
-
-| Wheel Build | Not confirmed yet |
-
-| GitHub Release | Not confirmed yet |
-
-
-
-\---
-
-
-
-\## License and Attribution
-
-
-
-This repository documents a locally built version of llama-cpp-python.
-
-
-
-The original llama-cpp-python project is maintained separately.
-
-
-
-This build is not an official release of the upstream project.
-
-
-
-Before distributing binaries, review the applicable upstream licenses and include the required notices.
-
-
-
-\---
-
-
-
-\*\*Maintained by Osama\*\*
-
-
-
-Local AI Lab | Windows CPU Environment
+**This release already exists** in the linked repository. Do not run `gh release create` again for the same tag. Use `gh release view` to inspect it, or `gh release upload` when adding a new asset to an existing release.
+
+## Troubleshooting summary
+
+|Symptom|Likely issue / next step|
+|-|-|
+|`torch.\_C` DLL load failure|Install or repair the Microsoft Visual C++ Redistributable x64; check missing dependencies.|
+|`0xc000001d` when calling llama.cpp|Check CPU instruction compatibility; consider a conservative source build.|
+|`cmake` not recognised|Install CMake and verify PATH / active environment.|
+|`cl` not recognised|Use the x64 Native Tools Command Prompt with MSVC installed.|
+|pip `No such file or directory` in nested source paths|Enable Windows long paths and shorten `TEMP` / `TMP`.|
+|`README.md` missing from Git|Save the file in the repository root before `git add`.|
+|Git author identity unknown|Configure `user.name` and `user.email`.|
+|GitHub CLI not authenticated|Run `gh auth login`.|
+
+## References
+
+* [Python downloads](https://www.python.org/downloads/)
+* [PyTorch installation](https://pytorch.org/get-started/locally/)
+* [llama-cpp-python upstream](https://github.com/abetlen/llama-cpp-python)
+* [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+* [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+* [Windows long path limitations](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+* [GitHub CLI](https://cli.github.com/manual/)
+* [GitHub Releases documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+
+## Project status
+
+|Item|Status|
+|-|-|
+|Python 3.11.9 environment|Verified|
+|PyTorch 2.16.0+cpu import and tensor|Verified|
+|llama.cpp backend information|Verified|
+|Wheel published to GitHub Release|Verified|
+|Clean-environment wheel installation|Not yet confirmed|
+|GGUF model inference|Not yet confirmed|
+
+Maintained by the community repository owner. All trademarks and upstream project names belong to their respective owners.
 
