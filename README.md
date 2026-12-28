@@ -90,7 +90,7 @@ https://www.python.org/downloads/release/python-3119/
 
 ```cmd
 
-mkdir %C:\Users\oskam%\Desktop\AI-projects
+mkdir %USERPROFILE%\Desktop\AI-projects
 
 ```
 
@@ -102,7 +102,7 @@ mkdir %C:\Users\oskam%\Desktop\AI-projects
 
 ```cmd
 
-cd /d %C:\Users\oskam%\Desktop\AI-projects
+cd /d %USERPROFILE%\Desktop\AI-projects
 
 ```
 
@@ -644,7 +644,7 @@ x64 Native Tools Command Prompt for VS
 
 ```cmd
 
-cd /d %C:\Users\oskam%\Desktop\AI-projects
+cd /d %USERPROFILE%\Desktop\AI-projects
 
 ```
 
@@ -788,7 +788,7 @@ CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | R
 
 ```cmd
 
-cd /d %C:\Users\oskam%\Desktop\AI-projects
+cd /d %USERPROFILE%\Desktop\AI-projects
 
 ```
 
@@ -998,7 +998,7 @@ GGML\_AVX=ON
 
 ```cmd
 
-cd /d %C:\Users\oskam%\Desktop\AI-projects
+cd /d %USERPROFILE%\Desktop\AI-projects
 
 ```
 
